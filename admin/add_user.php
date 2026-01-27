@@ -1,13 +1,27 @@
 <?php
 include '../config/db.php';
+include '../modules/validation.php';
 session_start();
 if (!isset($_SESSION['admin'])) { header("Location: login.php"); exit(); }
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $sn = "SRV" . rand(10000, 99999);
     $n = $_POST['name']; $a = $_POST['address']; $p = $_POST['phone']; $pin = $_POST['pincode'];
     $e = $_POST['email']; $r = $_POST['reading']; $t = $_POST['type'];
-    mysqli_query($conn, "INSERT INTO users (service_number, name, address, phone, pincode, email, current_reading, type) VALUES ('$sn','$n','$a','$p','$pin','$e','$r','$t')");
-    echo "<script>alert('User Registered! SN: $sn'); window.location='view_users.php';</script>";
+    $errors = array();
+    if (!validateName($n)) { $errors[] = 'Name must contain only alphabets and spaces.'; }
+    if (!validatePhone($p)) { $errors[] = 'Phone must be exactly 10 digits.'; }
+
+    // Very small chance of duplicate generated SN - check and regenerate
+    $exists = mysqli_query($conn, "SELECT id FROM users WHERE service_number='$sn'");
+    if (mysqli_num_rows($exists) > 0) { $sn = "SRV" . rand(10000, 99999); }
+
+    if (empty($errors)) {
+        mysqli_query($conn, "INSERT INTO users (service_number, name, address, phone, pincode, email, current_reading, type) VALUES ('$sn','$n','$a','$p','$pin','$e','$r','$t')");
+        echo "<script>alert('User Registered! SN: $sn'); window.location='view_users.php';</script>";
+    } else {
+        $msg = implode('\\n', $errors);
+        echo "<script>alert('".$msg."');</script>";
+    }
 }
 ?>
 <!DOCTYPE html>
